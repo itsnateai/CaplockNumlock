@@ -52,7 +52,7 @@ Active icon color: The color of an icon while its key is ON. Green (default), Mo
 
 Show OSD tooltip on toggle: A small floating tooltip appears briefly showing the new state after toggling.
 
-Beep on toggle: Plays a short tone when you toggle a key. Higher pitch = ON, lower pitch = OFF. Volume sets how loud it is.
+Beep on toggle: Plays a short tone when you press a lock key or toggle it from the tray. Higher pitch = ON, lower pitch = OFF. Volume sets how loud it is.
 
 Run at Windows startup: Creates a shortcut in your Startup folder so CapsNumTray launches automatically at login.
 
