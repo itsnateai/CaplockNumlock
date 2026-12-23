@@ -12,35 +12,62 @@ internal sealed class IconManager : IDisposable
     private readonly HashSet<nint> _ownedHandles = new();
     private bool _disposed;
 
-    public nint CapsOn { get; }
+    private bool _lightTheme;
+    private System.Drawing.Color _activeColor;
+
+    public nint CapsOn { get; private set; }
     public nint CapsOff { get; private set; }
-    public nint NumOn { get; }
+    public nint NumOn { get; private set; }
     public nint NumOff { get; private set; }
-    public nint ScrollOn { get; }
+    public nint ScrollOn { get; private set; }
     public nint ScrollOff { get; private set; }
 
-    public IconManager(nint windowHandle, bool lightTheme)
+    public IconManager(nint windowHandle, bool lightTheme, System.Drawing.Color activeColor)
     {
         _iconSize = GetDpiAwareIconSize(windowHandle);
-
-        CapsOn = LoadIcon("CapsLockOn", 32516);
-        CapsOff = LoadIcon(lightTheme ? "CapsLockOff_Light" : "CapsLockOff", 32515);
-        NumOn = LoadIcon("NumLockOn", 32516);
-        NumOff = LoadIcon(lightTheme ? "NumLockOff_Light" : "NumLockOff", 32515);
-        ScrollOn = LoadIcon("ScrollLockOn", 32516);
-        ScrollOff = LoadIcon(lightTheme ? "ScrollLockOff_Light" : "ScrollLockOff", 32515);
+        _lightTheme = lightTheme;
+        _activeColor = activeColor;
+        LoadOnIcons();
+        LoadOffIcons();
     }
 
-    // Reload the theme-dependent OFF icons when the system theme flips
-    // between light and dark at runtime. ON icons are theme-independent.
-    public void ReloadForTheme(bool lightTheme)
+    /// <summary>
+    /// Reloads whatever the taskbar theme or active colour changed. Cheap no-op when
+    /// neither did — Windows broadcasts many unrelated preference changes.
+    /// </summary>
+    public void Update(bool lightTheme, System.Drawing.Color activeColor)
     {
-        DisposeIfOwned(CapsOff);
-        DisposeIfOwned(NumOff);
-        DisposeIfOwned(ScrollOff);
-        CapsOff = LoadIcon(lightTheme ? "CapsLockOff_Light" : "CapsLockOff", 32515);
-        NumOff = LoadIcon(lightTheme ? "NumLockOff_Light" : "NumLockOff", 32515);
-        ScrollOff = LoadIcon(lightTheme ? "ScrollLockOff_Light" : "ScrollLockOff", 32515);
+        if (activeColor.ToArgb() != _activeColor.ToArgb())
+        {
+            _activeColor = activeColor;
+            DisposeIfOwned(CapsOn);
+            DisposeIfOwned(NumOn);
+            DisposeIfOwned(ScrollOn);
+            LoadOnIcons();
+        }
+        if (lightTheme != _lightTheme)
+        {
+            _lightTheme = lightTheme;
+            DisposeIfOwned(CapsOff);
+            DisposeIfOwned(NumOff);
+            DisposeIfOwned(ScrollOff);
+            LoadOffIcons();
+        }
+    }
+
+    private void LoadOnIcons()
+    {
+        CapsOn = LoadIcon("CapsLockOn", 32516);
+        NumOn = LoadIcon("NumLockOn", 32516);
+        ScrollOn = LoadIcon("ScrollLockOn", 32516);
+    }
+
+    private void LoadOffIcons()
+    {
+        string suffix = _lightTheme ? "_Light" : "";
+        CapsOff = LoadIcon("CapsLockOff" + suffix, 32515);
+        NumOff = LoadIcon("NumLockOff" + suffix, 32515);
+        ScrollOff = LoadIcon("ScrollLockOff" + suffix, 32515);
     }
 
     private void DisposeIfOwned(nint h)
@@ -81,17 +108,37 @@ internal sealed class IconManager : IDisposable
 
     private nint LoadFromEmbeddedResource(string name)
     {
-        var assembly = Assembly.GetExecutingAssembly();
-        using var stream = assembly.GetManifestResourceStream(name + ".ico");
+        using var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream(name + ".ico");
         if (stream == null) return 0;
+        using var ms = new MemoryStream();
+        stream.CopyTo(ms);
+        return LoadFromBytes(name, ms.ToArray());
+    }
 
+    private nint LoadFromFile(string name)
+    {
+        string? exeDir = Path.GetDirectoryName(Environment.ProcessPath);
+        if (exeDir == null) return 0;
+        try
+        {
+            return LoadFromBytes(name, File.ReadAllBytes(Path.Combine(exeDir, "icons", name + ".ico")));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return 0;
+        }
+    }
+
+    private nint LoadFromBytes(string name, byte[] ico)
+    {
         // Write to a temp file, then LoadImage for correct sizing.
         // Use random filename to prevent TOCTOU race (predictable path = plantable).
         string tempPath = Path.Combine(Path.GetTempPath(), $"CapsNumTray_{Guid.NewGuid():N}.ico");
         try
         {
-            using (var fs = File.Create(tempPath))
-                stream.CopyTo(fs);
+            if (name.EndsWith("On", StringComparison.Ordinal))
+                ActiveIconColor.Recolor(ico, _activeColor);
+            File.WriteAllBytes(tempPath, ico);
 
             nint h = NativeMethods.LoadImage(0, tempPath, NativeMethods.IMAGE_ICON,
                 _iconSize, _iconSize, NativeMethods.LR_LOADFROMFILE);
@@ -99,30 +146,16 @@ internal sealed class IconManager : IDisposable
                 _ownedHandles.Add(h);
             return h;
         }
-        catch
+        catch (Exception ex)
         {
+            System.Diagnostics.Trace.WriteLine(
+                $"CapsNumTray: icon {name} failed to load ({ex.GetType().Name}: {ex.Message})");
             return 0;
         }
         finally
         {
             try { File.Delete(tempPath); } catch { }
         }
-    }
-
-    private nint LoadFromFile(string name)
-    {
-        string? exeDir = Path.GetDirectoryName(Environment.ProcessPath);
-        if (exeDir == null) return 0;
-
-        string path = Path.Combine(exeDir, "icons", name + ".ico");
-
-        // No File.Exists guard — LoadImage returns 0 on missing/inaccessible files,
-        // and adding a check would widen the TOCTOU window for no benefit.
-        nint h = NativeMethods.LoadImage(0, path, NativeMethods.IMAGE_ICON,
-            _iconSize, _iconSize, NativeMethods.LR_LOADFROMFILE);
-        if (h != 0)
-            _ownedHandles.Add(h);
-        return h;
     }
 
     public void Dispose()

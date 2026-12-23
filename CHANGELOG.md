@@ -4,6 +4,29 @@
 
 All notable changes to CapsNumTray are documented here.
 
+## [2.6.0] — 2026-12-22
+
+### Added
+- **Choose the active icon color** (#5). Settings has a new **Active icon color** option: Green
+  (still the default), Monochrome, Windows accent, or a custom color. It applies right away, and
+  Monochrome and Windows accent follow Windows when you change its theme or accent color. Windows
+  accent uses a shade that stays readable on your taskbar, even when the accent is very dark. If
+  Windows shows the accent color on the taskbar itself, Windows accent uses monochrome so the
+  icons stay visible.
+
+### Fixed
+- The Scroll Lock OFF icon is now an outline like the other two, so it no longer looks "on" next
+  to them, and it adapts to a light taskbar.
+
+### Changed
+- **Icons stay correct more reliably.** The app now always double-checks the lock keys once a
+  second, so an icon can no longer get stuck if Windows stops reporting key presses to it. The
+  check only reads the current key state; it does not write anything to disk.
+- The Settings option is now **Backup check interval**, and `0` means automatic (every second)
+  instead of disabled. Any other interval you have set is kept.
+- Updated to .NET 10, which receives security fixes until November 2028. The standard download
+  still includes everything it needs.
+
 ## [2.4.13] — 2026-06-05
 
 ### Hardened — Update dialog: warn-colour latch + explicit label wrapping

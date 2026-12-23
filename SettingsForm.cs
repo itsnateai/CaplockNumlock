@@ -30,6 +30,9 @@ internal sealed class SettingsForm : Form
     private readonly CheckBox _chkStartup;
     private readonly NumericUpDown _nudPollInterval;
     private readonly ComboBox _cboTheme;
+    private readonly ComboBox _cboIconColor;
+    private const int CustomColorIndex = 3;
+    private string _iconColor; // the value Apply() saves
     private readonly System.Drawing.Font _formFont;
     private readonly System.Drawing.Font _boldFont;
     // Root container, kept so OnLoad can size the window to the REALIZED
@@ -110,9 +113,32 @@ internal sealed class SettingsForm : Form
         int themeIdx = _cboTheme.Items.IndexOf(config.ThemeMode);
         _cboTheme.SelectedIndex = themeIdx >= 0 ? themeIdx : 0; // unknown -> System
 
+        _iconColor = config.ActiveIconColor;
+        var lblIconColor = new Label
+        {
+            Text = "Active icon color:",
+            AutoSize = true,
+            ForeColor = Theme.FgColor,
+            Margin = new Padding(16, 6, 4, 2),
+        };
+        _cboIconColor = new ComboBox
+        {
+            DropDownStyle = ComboBoxStyle.DropDownList,
+            ForeColor = Theme.FgColor,
+            BackColor = Theme.EditBgColor,
+            FlatStyle = FlatStyle.Flat,
+            // Fits the longest item ("Custom (#RRGGBB)") + the dropdown arrow at 96 DPI.
+            Width = 144,
+            Margin = new Padding(0, 3, 4, 2),
+        };
+        _cboIconColor.Items.AddRange(new object[] { "Green", "Monochrome", "Windows accent", "Custom..." });
+        ShowIconColor();
+        // User picks only — not raised by the programmatic SelectedIndex in ShowIconColor.
+        _cboIconColor.SelectionChangeCommitted += (_, _) => OnIconColorPicked();
+
         var lblPollDesc = new Label
         {
-            Text = "Fallback poll interval (seconds, 0 = disabled):",
+            Text = "Backup check interval (seconds, 0 = automatic):",
             AutoSize = true,
             ForeColor = Theme.FgColor,
             Margin = new Padding(16, 6, 4, 2),
@@ -181,6 +207,7 @@ internal sealed class SettingsForm : Form
         topRow.Controls.Add(Column(SectionLabel("Tray Icons"), _chkCaps, _chkNum, _chkScroll), 0, 0);
         topRow.Controls.Add(Column(SectionLabel("Startup"), _chkStartup, Row(lblTheme, _cboTheme)), 1, 0);
 
+        var iconColor  = Row(lblIconColor, _cboIconColor);
         var feedback   = Column(SectionLabel("Feedback"), _chkOSD, _chkBeep);
         var polling    = Column(SectionLabel("Polling"), Row(lblPollDesc, _nudPollInterval));
         var utilityRow = ButtonRow(btnGitHub, btnUpdate, btnHelp);
@@ -198,7 +225,7 @@ internal sealed class SettingsForm : Form
             Padding = new Padding(12),
         };
         _root.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
-        foreach (Control r in new Control[] { topRow, feedback, polling, utilityRow, actionRow })
+        foreach (Control r in new Control[] { topRow, iconColor, feedback, polling, utilityRow, actionRow })
         {
             _root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
             _root.Controls.Add(r);
@@ -387,7 +414,48 @@ internal sealed class SettingsForm : Form
             _chkCaps.Checked, _chkNum.Checked, _chkScroll.Checked,
             _chkOSD.Checked, _chkBeep.Checked, _chkStartup.Checked,
             (int)_nudPollInterval.Value,
-            (_cboTheme.SelectedItem as string) ?? "System");
+            (_cboTheme.SelectedItem as string) ?? "System",
+            _iconColor);
+    }
+
+    /// <summary>Points the dropdown at the current <see cref="_iconColor"/>.</summary>
+    private void ShowIconColor()
+    {
+        bool custom = ActiveIconColor.TryParseHex(_iconColor, out _);
+        _cboIconColor.Items[CustomColorIndex] = custom ? $"Custom ({_iconColor})" : "Custom...";
+        _cboIconColor.SelectedIndex = _iconColor switch
+        {
+            ActiveIconColor.Monochrome => 1,
+            ActiveIconColor.Accent => 2,
+            _ => custom ? CustomColorIndex : 0,
+        };
+    }
+
+    private void OnIconColorPicked()
+    {
+        switch (_cboIconColor.SelectedIndex)
+        {
+            case 0: _iconColor = ActiveIconColor.Green; break;
+            case 1: _iconColor = ActiveIconColor.Monochrome; break;
+            case 2: _iconColor = ActiveIconColor.Accent; break;
+            case CustomColorIndex:
+                // Deferred so the dropdown finishes closing before the modal picker opens.
+                BeginInvoke(PickCustomColor);
+                return;
+        }
+        ShowIconColor();
+    }
+
+    private void PickCustomColor()
+    {
+        using var dlg = new ColorDialog
+        {
+            FullOpen = true,
+            Color = ActiveIconColor.TryParseHex(_iconColor, out var current) ? current : ActiveIconColor.BrandGreen,
+        };
+        if (dlg.ShowDialog(this) == DialogResult.OK)
+            _iconColor = ActiveIconColor.ToHex(dlg.Color);
+        ShowIconColor(); // on Cancel this restores the previous choice
     }
 
     private HelpForm? _helpForm;

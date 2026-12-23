@@ -2,7 +2,7 @@
 
 [![GitHub Release](https://img.shields.io/github/v/release/itsnateai/CaplockNumlock)](https://github.com/itsnateai/CaplockNumlock/releases)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![.NET 8](https://img.shields.io/badge/.NET-8.0-purple)](https://dotnet.microsoft.com/)
+[![.NET 10](https://img.shields.io/badge/.NET-10.0-purple)](https://dotnet.microsoft.com/)
 [![Windows](https://img.shields.io/badge/platform-Windows%2010%2F11-0078D6)](https://github.com/itsnateai/CaplockNumlock)
 [![GitHub Downloads](https://img.shields.io/github/downloads/itsnateai/CaplockNumlock/total)](https://github.com/itsnateai/CaplockNumlock/releases)
 
@@ -17,6 +17,7 @@ A lightweight system tray utility that shows the current state of your lock keys
 - **Independent tray icons** for Caps Lock, Num Lock, and Scroll Lock
 - **Left-click to toggle** any lock key from the tray
 - **Light theme support**: Automatic dim icon variants for light taskbar themes
+- **Active icon color**: Green, monochrome, your Windows accent color, or a custom color
 - **DPI-aware icons**: Crisp at any display scaling
 - **Show/hide individual icons**: Scroll Lock hidden by default (opt-in)
 - **On-screen display**: Floating tooltip shows state after toggle
@@ -66,14 +67,14 @@ WinGet installs stay current automatically. The in-app **Update** button detects
 git clone https://github.com/itsnateai/CaplockNumlock.git
 cd CaplockNumlock
 
-# Framework-dependent (~155KB, requires .NET 8 runtime)
+# Framework-dependent (~155KB, requires .NET 10 runtime)
 dotnet publish -c Release -r win-x64
 
 # Self-contained single-file (~147MB, no runtime needed) — matches the release exe
 dotnet publish -c Release --self-contained true -p:PublishSingleFile=true -r win-x64
 ```
 
-Output: `bin/Release/net8.0-windows/win-x64/publish/CapsNumTray.exe`
+Output: `bin/Release/net10.0-windows/win-x64/publish/CapsNumTray.exe`
 
 ### Self-update integrity
 
@@ -92,6 +93,9 @@ ShowScroll=0
 [General]
 ShowOSD=1
 BeepOnToggle=0
+
+[Appearance]
+ActiveIconColor=Green
 ```
 
 | Key | Default | Description |
@@ -101,19 +105,21 @@ BeepOnToggle=0
 | `ShowScroll` | `0` | Show Scroll Lock tray icon |
 | `ShowOSD` | `1` | Floating tooltip on toggle |
 | `BeepOnToggle` | `0` | Audible tone on toggle |
+| `ActiveIconColor` | `Green` | Color of ON icons: `Green`, `Monochrome`, `Accent` or `#RRGGBB` |
 
 ## How It Works
 
-CapsNumTray uses the Win32 `Shell_NotifyIconW` API directly (not `NotifyIcon`) to support multiple independent tray icons. A 5-second polling timer via `GetKeyState` keeps icons in sync even when keys are toggled externally. Icons are DPI-aware via `GetDpiForWindow` and automatically re-added if Explorer restarts.
+CapsNumTray uses the Win32 `Shell_NotifyIconW` API directly (not `NotifyIcon`) to support multiple independent tray icons. A keyboard hook updates icons instantly, and a once-a-second `GetKeyState` check keeps them in sync if the hook misses a change or keys are toggled externally. Icons are DPI-aware via `GetDpiForWindow` and automatically re-added if Explorer restarts.
 
 ## Project Structure
 
 | Path | Description |
 |------|-------------|
-| `CapsNumTray.csproj` | .NET 8 project file |
+| `CapsNumTray.csproj` | .NET 10 project file |
 | `Program.cs` | Entry point — single-instance enforcement |
 | `TrayApplication.cs` | Core app — Shell_NotifyIconW, WndProc, key toggling, menus |
 | `IconManager.cs` | DPI-aware icon loading with 3-stage fallback |
+| `ActiveIconColor.cs` | ON icon color choice and recoloring |
 | `ConfigManager.cs` | INI file reader/writer |
 | `OsdForm.cs` | Auto-hiding tooltip overlay |
 | `SettingsForm.cs` | Settings GUI |

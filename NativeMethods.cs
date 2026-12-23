@@ -22,6 +22,7 @@ internal static class NativeMethods
     public const int WM_LBUTTONUP = 0x0202;
     public const int WM_RBUTTONUP = 0x0205;
     public const int WM_CONTEXTMENU = 0x007B;
+    public const int WM_DWMCOLORIZATIONCOLORCHANGED = 0x0320;
 
     // Icon loading
     public const uint IMAGE_ICON = 1;
