@@ -4,7 +4,7 @@
 
 All notable changes to CapsNumTray are documented here.
 
-## [2.6.0] — Unreleased
+## [2.6.0] — 2026-12-22
 
 ### Added
 - **Choose the active icon color** (#5). Settings has a new **Active icon color** option: Green
@@ -17,8 +17,6 @@ All notable changes to CapsNumTray are documented here.
 ### Fixed
 - The Scroll Lock OFF icon is now an outline like the other two, so it no longer looks "on" next
   to them, and it adapts to a light taskbar.
-
-## [2.5.0] — Unreleased
 
 ### Changed
 - **Icons stay correct more reliably.** The app now always double-checks the lock keys once a
