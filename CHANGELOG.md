@@ -4,6 +4,17 @@
 
 All notable changes to CapsNumTray are documented here.
 
+## [2.5.0] — Unreleased
+
+### Changed
+- **Icons stay correct more reliably.** The app now always double-checks the lock keys once a
+  second, so an icon can no longer get stuck if Windows stops reporting key presses to it. The
+  check only reads the current key state; it does not write anything to disk.
+- The Settings option is now **Backup check interval**, and `0` means automatic (every second)
+  instead of disabled. Any other interval you have set is kept.
+- Updated to .NET 10, which receives security fixes until November 2028. The standard download
+  still includes everything it needs.
+
 ## [2.4.13] — 2026-06-05
 
 ### Hardened — Update dialog: warn-colour latch + explicit label wrapping

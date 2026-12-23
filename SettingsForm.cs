@@ -112,7 +112,7 @@ internal sealed class SettingsForm : Form
 
         var lblPollDesc = new Label
         {
-            Text = "Fallback poll interval (seconds, 0 = disabled):",
+            Text = "Backup check interval (seconds, 0 = automatic):",
             AutoSize = true,
             ForeColor = Theme.FgColor,
             Margin = new Padding(16, 6, 4, 2),

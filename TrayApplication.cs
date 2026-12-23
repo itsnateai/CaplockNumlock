@@ -127,18 +127,17 @@ internal sealed class TrayApplication : Form
         // (group policy, some enterprise environments), the polling timer still
         // keeps icons in sync — just with poll-interval lag instead of instant.
         _hookProc = KeyboardHookCallback;
+#if DEBUG
+        // Test switch: run without the hook to prove the timer alone keeps icons right.
+        if (Environment.GetEnvironmentVariable("CAPSNUMTRAY_DIAG_NO_HOOK") != "1")
+#endif
         _hookHandle = NativeMethods.SetWindowsHookEx(
             NativeMethods.WH_KEYBOARD_LL, _hookProc,
             NativeMethods.GetModuleHandle(null), 0);
-        if (_hookHandle == 0 && _config.PollInterval == 0)
-        {
-            // Hook failed AND polling disabled — icons would never update.
-            // Force-enable polling at a reasonable default so the app stays useful.
-            _config.PollInterval = 10;
-        }
 
-        // Polling timer — safety net for external key state changes (RDP, other apps).
-        // The keyboard hook handles normal keystrokes instantly.
+        // Backup timer, always on. Windows can remove a low-level hook without
+        // telling us, and the hook can't see external changes (RDP, other apps).
+        // A tick is three GetKeyState reads and an early return when unchanged.
         _syncTimer = new System.Windows.Forms.Timer();
         ApplyPollInterval(_config.PollInterval);
 
@@ -231,14 +230,14 @@ internal sealed class TrayApplication : Form
     private void ApplyPollInterval(int seconds)
     {
         _syncTimer.Stop();
-        if (seconds > 0)
-        {
-            _syncTimer.Interval = seconds * 1000;
-            _syncTimer.Tick -= OnSyncTimerTick;
-            _syncTimer.Tick += OnSyncTimerTick;
-            _syncTimer.Start();
-        }
+        _syncTimer.Interval = PollIntervalMs(seconds);
+        _syncTimer.Tick -= OnSyncTimerTick;
+        _syncTimer.Tick += OnSyncTimerTick;
+        _syncTimer.Start();
     }
+
+    // 0 = automatic (1 second). Older versions saved 0 to mean "disabled".
+    internal static int PollIntervalMs(int seconds) => seconds > 0 ? seconds * 1000 : 1000;
 
     private void OnSyncTimerTick(object? sender, EventArgs e) => SyncIcons();
 

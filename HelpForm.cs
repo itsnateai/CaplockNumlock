@@ -62,9 +62,9 @@ Icons are embedded in the application. When running from source, icons are loade
 
 ——— TECHNICAL NOTES ——————————————
 
-CapsNumTray uses the Win32 Shell_NotifyIconW API directly to support multiple independent tray icons. A low-level keyboard hook detects toggle key changes instantly. A configurable polling timer (disabled by default, adjustable in Settings) acts as a failsafe for external changes (RDP, other apps). If the low-level keyboard hook ever fails to install, polling auto-enables at 10 seconds so the tray stays in sync. Icons are automatically re-added if Explorer restarts, and tray state resyncs on resume from sleep and on RDP reconnect.
+CapsNumTray uses the Win32 Shell_NotifyIconW API directly to support multiple independent tray icons. A low-level keyboard hook detects toggle key changes instantly. A lightweight backup check (every second by default, adjustable in Settings) catches external changes (RDP, other apps) and keeps the tray in sync if the keyboard hook ever stops working. Icons are automatically re-added if Explorer restarts, and tray state resyncs on resume from sleep and on RDP reconnect.
 
-Fallback poll interval: Controls how often the app checks key states independently of the keyboard hook. Range: 0 (disabled, the default) to 300 seconds (5 minutes). The keyboard hook handles normal key presses instantly, so this is only needed as a safety net for scenarios the hook can't see.";
+Backup check interval: Controls how often the app checks key states independently of the keyboard hook. Range: 0 (automatic, every second, the default) to 300 seconds (5 minutes). The keyboard hook handles normal key presses instantly; this is the safety net for anything the hook misses.";
 
     public HelpForm()
     {

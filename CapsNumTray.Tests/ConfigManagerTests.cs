@@ -24,7 +24,7 @@ public class ConfigManagerTests
     public void NoIniFile_LoadsDefaults()
     {
         // Missing file = first run. Defaults: Caps + Num shown, Scroll opt-in,
-        // OSD on, no beep, no polling.
+        // OSD on, no beep, automatic backup check.
         var cfg = new ConfigManager(IniPath);
         cfg.Load();
 
@@ -33,7 +33,7 @@ public class ConfigManagerTests
         Assert.IsFalse(cfg.ShowScroll, "ShowScroll is opt-in (false default)");
         Assert.IsTrue(cfg.ShowOSD, "ShowOSD default should be true");
         Assert.IsFalse(cfg.BeepOnToggle, "BeepOnToggle default should be false");
-        Assert.AreEqual(0, cfg.PollInterval, "PollInterval default should be 0 (disabled)");
+        Assert.AreEqual(0, cfg.PollInterval, "PollInterval default should be 0 (automatic)");
     }
 
     [TestMethod]
