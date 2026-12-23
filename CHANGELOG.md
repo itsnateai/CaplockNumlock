@@ -9,7 +9,8 @@ All notable changes to CapsNumTray are documented here.
 ### Added
 - **Choose the active icon color** (#5). Settings has a new **Active icon color** option: Green
   (still the default), Monochrome, Windows accent, or a custom color. It applies right away, and
-  Monochrome and Windows accent follow Windows when you change its theme or accent color. If
+  Monochrome and Windows accent follow Windows when you change its theme or accent color. Windows
+  accent uses a shade that stays readable on your taskbar, even when the accent is very dark. If
   Windows shows the accent color on the taskbar itself, Windows accent uses monochrome so the
   icons stay visible.
 

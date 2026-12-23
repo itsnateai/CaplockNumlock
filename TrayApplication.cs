@@ -168,7 +168,7 @@ internal sealed class TrayApplication : Form
     }
 
     private System.Drawing.Color ResolveActiveColor(bool lightTheme) =>
-        ActiveIconColor.Resolve(_config.ActiveIconColor, lightTheme, ActiveIconColor.ReadSystemAccent());
+        ActiveIconColor.Resolve(_config.ActiveIconColor, lightTheme, ActiveIconColor.ReadSystemAccent(lightTheme));
 
     /// <summary>Re-reads taskbar theme + active colour and pushes the icons to the tray.</summary>
     private void RefreshIcons()

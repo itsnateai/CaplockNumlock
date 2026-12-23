@@ -63,13 +63,30 @@ public class ActiveIconColorTests
     [DataRow("Green", false, "#42CA00")]
     [DataRow("Monochrome", false, "#FEFEFE")]
     [DataRow("Monochrome", true, "#303030")]
-    [DataRow("Accent", false, "#0078D4")]
+    [DataRow("Accent", true, "#005A9E")]
+    [DataRow("#200000", false, "#200000")] // custom is used exactly as picked
     [DataRow("#ff8800", true, "#FF8800")]
     [DataRow("Mauve", false, "#42CA00")]
     [DataRow(null, false, "#42CA00")]
     public void Resolve_MapsSavedValue(string? value, bool light, string expected)
         => Assert.AreEqual(expected, ActiveIconColor.ToHex(
-            ActiveIconColor.Resolve(value, light, Color.FromArgb(0x00, 0x78, 0xD4))));
+            ActiveIconColor.Resolve(value, light, Color.FromArgb(0x00, 0x5A, 0x9E))));
+
+    [TestMethod]
+    [DataRow(0x68, 0x00, 0x81)] // the dark purple reported during the trial
+    [DataRow(0x60, 0x00, 0x00)]
+    [DataRow(0x00, 0x00, 0x00)]
+    [DataRow(0xFF, 0xFF, 0xFF)]
+    [DataRow(0xFF, 0xB9, 0x00)]
+    public void Resolve_Accent_IsReadableOnBothTaskbars(int r, int g, int b)
+    {
+        foreach (var (light, taskbar) in new[] { (false, Color.FromArgb(0x20, 0x20, 0x20)), (true, Color.FromArgb(0xEE, 0xEE, 0xEE)) })
+        {
+            Color c = ActiveIconColor.Resolve("Accent", light, Color.FromArgb(r, g, b));
+            double contrast = ActiveIconColor.Contrast(ActiveIconColor.Luminance(c), ActiveIconColor.Luminance(taskbar));
+            Assert.IsTrue(contrast >= 4.5, $"{ActiveIconColor.ToHex(c)} on light={light}: {contrast:F2}");
+        }
+    }
 
     [TestMethod]
     public void Resolve_AccentUnavailable_UsesMonochrome()
