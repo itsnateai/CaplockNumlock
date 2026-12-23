@@ -93,7 +93,7 @@ internal sealed class TrayApplication : Form
         bool lightTheme = Theme.IsSystemLightTheme();
 
         // Icons
-        _icons = new IconManager(Handle, lightTheme);
+        _icons = new IconManager(Handle, lightTheme, ResolveActiveColor(lightTheme));
 
         // Register TaskbarCreated message. Windows guarantees non-zero for any
         // non-empty string, so a 0 return indicates a system failure worth
@@ -152,18 +152,30 @@ internal sealed class TrayApplication : Form
     private void OnUserPreferenceChanged(object? sender, Microsoft.Win32.UserPreferenceChangedEventArgs e)
     {
         // General covers theme (light/dark taskbar) and high-contrast changes.
-        if (e.Category != Microsoft.Win32.UserPreferenceCategory.General) return;
+        // Color covers a system colour change.
+        if (e.Category is not (Microsoft.Win32.UserPreferenceCategory.General
+            or Microsoft.Win32.UserPreferenceCategory.Color)) return;
         if (_disposed || !IsHandleCreated) return;
         try
         {
             BeginInvoke(() =>
             {
-                _icons.ReloadForTheme(Theme.IsSystemLightTheme());
-                SyncIcons(force: true);
+                RefreshIcons();
             });
         }
         catch (ObjectDisposedException) { }
         catch (InvalidOperationException) { }
+    }
+
+    private System.Drawing.Color ResolveActiveColor(bool lightTheme) =>
+        ActiveIconColor.Resolve(_config.ActiveIconColor, lightTheme, ActiveIconColor.ReadSystemAccent());
+
+    /// <summary>Re-reads taskbar theme + active colour and pushes the icons to the tray.</summary>
+    private void RefreshIcons()
+    {
+        bool lightTheme = Theme.IsSystemLightTheme();
+        _icons.Update(lightTheme, ResolveActiveColor(lightTheme));
+        SyncIcons(force: true);
     }
 
     private void OnPowerModeChanged(object? sender, Microsoft.Win32.PowerModeChangedEventArgs e)
@@ -458,6 +470,10 @@ internal sealed class TrayApplication : Form
         }
 
         base.WndProc(ref m);
+
+        // Accent colour changed. Can arrive while the constructor is still running.
+        if (m.Msg == NativeMethods.WM_DWMCOLORIZATIONCOLORCHANGED && _icons != null && !_disposed)
+            RefreshIcons();
     }
 
     // ── Context Menu ───────────────────────────────────────────────────────
@@ -585,7 +601,7 @@ internal sealed class TrayApplication : Form
 
     internal void ApplySettings(bool showCaps, bool showNum, bool showScroll,
         bool showOSD, bool beepOnToggle, bool runAtStartup, int pollInterval,
-        string themeMode)
+        string themeMode, string activeIconColor)
     {
         // Guard: at least one visible
         if (!showCaps && !showNum && !showScroll)
@@ -613,10 +629,12 @@ internal sealed class TrayApplication : Form
         // All other settings stay instant-apply.
         bool themeChanged = !string.Equals(_config.ThemeMode, themeMode, System.StringComparison.OrdinalIgnoreCase);
         _config.ThemeMode = themeMode;
+        _config.ActiveIconColor = activeIconColor;
 
         _config.Save();
 
         ApplyPollInterval(pollInterval);
+        RefreshIcons();
 
         StartupManager.SetEnabled(runAtStartup);
 

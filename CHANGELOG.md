@@ -4,6 +4,19 @@
 
 All notable changes to CapsNumTray are documented here.
 
+## [2.6.0] — Unreleased
+
+### Added
+- **Choose the active icon color** (#5). Settings has a new **Active icon color** option: Green
+  (still the default), Monochrome, Windows accent, or a custom color. It applies right away, and
+  Monochrome and Windows accent follow Windows when you change its theme or accent color. If
+  Windows shows the accent color on the taskbar itself, Windows accent uses monochrome so the
+  icons stay visible.
+
+### Fixed
+- The Scroll Lock OFF icon is now an outline like the other two, so it no longer looks "on" next
+  to them, and it adapts to a light taskbar.
+
 ## [2.5.0] — Unreleased
 
 ### Changed

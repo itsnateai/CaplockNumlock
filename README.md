@@ -17,6 +17,7 @@ A lightweight system tray utility that shows the current state of your lock keys
 - **Independent tray icons** for Caps Lock, Num Lock, and Scroll Lock
 - **Left-click to toggle** any lock key from the tray
 - **Light theme support**: Automatic dim icon variants for light taskbar themes
+- **Active icon color**: Green, monochrome, your Windows accent color, or a custom color
 - **DPI-aware icons**: Crisp at any display scaling
 - **Show/hide individual icons**: Scroll Lock hidden by default (opt-in)
 - **On-screen display**: Floating tooltip shows state after toggle
@@ -92,6 +93,9 @@ ShowScroll=0
 [General]
 ShowOSD=1
 BeepOnToggle=0
+
+[Appearance]
+ActiveIconColor=Green
 ```
 
 | Key | Default | Description |
@@ -101,6 +105,7 @@ BeepOnToggle=0
 | `ShowScroll` | `0` | Show Scroll Lock tray icon |
 | `ShowOSD` | `1` | Floating tooltip on toggle |
 | `BeepOnToggle` | `0` | Audible tone on toggle |
+| `ActiveIconColor` | `Green` | Color of ON icons: `Green`, `Monochrome`, `Accent` or `#RRGGBB` |
 
 ## How It Works
 
@@ -114,6 +119,7 @@ CapsNumTray uses the Win32 `Shell_NotifyIconW` API directly (not `NotifyIcon`) t
 | `Program.cs` | Entry point — single-instance enforcement |
 | `TrayApplication.cs` | Core app — Shell_NotifyIconW, WndProc, key toggling, menus |
 | `IconManager.cs` | DPI-aware icon loading with 3-stage fallback |
+| `ActiveIconColor.cs` | ON icon color choice and recoloring |
 | `ConfigManager.cs` | INI file reader/writer |
 | `OsdForm.cs` | Auto-hiding tooltip overlay |
 | `SettingsForm.cs` | Settings GUI |

@@ -10,9 +10,9 @@ namespace CapsNumTray;
 /// chrome surfaces read from.
 ///
 /// Tray icons are NOT driven by this — they follow the OS theme directly via
-/// <c>TrayApplication.DetectLightTheme()</c> + <c>IconManager.ReloadForTheme</c>,
-/// independent of the user's window-chrome pin. (The On icons are colour-coded
-/// and read fine on either taskbar; only the Off outlines have light variants.)
+/// <c>IsSystemLightTheme()</c> + <c>IconManager.Update</c>,
+/// independent of the user's window-chrome pin. (The On icons
+/// take their colour from <see cref="ActiveIconColor"/>.)
 ///
 /// Why static state instead of a flowing instance: BoldSegmentRenderer's GDI
 /// brush/pen cache, OsdForm.BorderPen, and HelpForm's section colours are all

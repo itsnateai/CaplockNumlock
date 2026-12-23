@@ -21,6 +21,9 @@ internal sealed class ConfigManager
     // the OS theme regardless of this setting.
     public string ThemeMode { get; set; } = "System";
 
+    // Colour of the ON tray icons: "Green", "Monochrome", "Accent" or "#RRGGBB".
+    public string ActiveIconColor { get; set; } = CapsNumTray.ActiveIconColor.Green;
+
     public ConfigManager(string iniPath)
     {
         _iniPath = iniPath;
@@ -98,6 +101,14 @@ internal sealed class ConfigManager
                                     $"CapsNumTray: ConfigManager unknown ThemeMode value '{val}' — keeping '{ThemeMode}'");
                             }
                         }
+                        else if (key == "ActiveIconColor")
+                        {
+                            if (CapsNumTray.ActiveIconColor.Normalize(val) is string color)
+                                ActiveIconColor = color;
+                            else
+                                System.Diagnostics.Trace.WriteLine(
+                                    $"CapsNumTray: ConfigManager unknown ActiveIconColor value '{val}' — keeping '{ActiveIconColor}'");
+                        }
                         break;
                 }
             }
@@ -126,7 +137,8 @@ internal sealed class ConfigManager
             $"BeepOnToggle={B(BeepOnToggle)}\r\n" +
             $"PollInterval={PollInterval}\r\n" +
             "\r\n[Appearance]\r\n" +
-            $"ThemeMode={ThemeMode}\r\n";
+            $"ThemeMode={ThemeMode}\r\n" +
+            $"ActiveIconColor={ActiveIconColor}\r\n";
 
         // Atomic save: write to temp then rename. Protects against power loss or
         // process kill leaving a half-written INI that reverts all settings.

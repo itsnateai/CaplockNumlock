@@ -48,6 +48,8 @@ Dim icon = key is OFF
 
 Show Caps/Num/Scroll Lock icon: Choose which icons appear in the tray. Scroll Lock is hidden by default. At least one must remain visible.
 
+Active icon color: The color of an icon while its key is ON. Green (default), Monochrome (white on a dark taskbar, dark gray on a light one), Windows accent (follows your Windows accent color), or Custom to pick your own. If Windows shows the accent color on the taskbar itself, Windows accent uses monochrome so the icons stay visible.
+
 Show OSD tooltip on toggle: A small floating tooltip appears briefly showing the new state after toggling.
 
 Beep on toggle: Plays a short tone when you toggle a key. Higher pitch = ON, lower pitch = OFF.
