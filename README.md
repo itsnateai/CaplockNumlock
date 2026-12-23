@@ -21,7 +21,7 @@ A lightweight system tray utility that shows the current state of your lock keys
 - **DPI-aware icons**: Crisp at any display scaling
 - **Show/hide individual icons**: Scroll Lock hidden by default (opt-in)
 - **On-screen display**: Floating tooltip shows state after toggle
-- **Beep feedback**: Optional audible tone (higher pitch = ON)
+- **Beep feedback**: Optional audible tone with adjustable volume (higher pitch = ON)
 - **Run at startup**: One-click toggle via Settings
 - **Explorer restart recovery**: Icons survive Explorer crashes
 - **Settings dialog**: GUI for all options with OK/Apply/Cancel
@@ -93,6 +93,7 @@ ShowScroll=0
 [General]
 ShowOSD=1
 BeepOnToggle=0
+BeepVolume=100
 
 [Appearance]
 ActiveIconColor=Green
@@ -105,6 +106,7 @@ ActiveIconColor=Green
 | `ShowScroll` | `0` | Show Scroll Lock tray icon |
 | `ShowOSD` | `1` | Floating tooltip on toggle |
 | `BeepOnToggle` | `0` | Audible tone on toggle |
+| `BeepVolume` | `100` | Beep volume in percent (5-100) |
 | `ActiveIconColor` | `Green` | Color of ON icons: `Green`, `Monochrome`, `Accent` or `#RRGGBB` |
 
 ## How It Works

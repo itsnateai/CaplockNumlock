@@ -37,7 +37,7 @@ The optional low-level keyboard hook (`WH_KEYBOARD_LL`) sees every key event the
 
 All of these stay on your machine:
 
-- **`CapsNumTray.ini`** — your preferences (six fields: three icon-visibility booleans, `ShowOSD`, `BeepOnToggle`, `PollInterval` integer). Written next to the executable. No identifiers, paths, or history.
+- **`CapsNumTray.ini`** — your preferences (nine fields: three icon-visibility booleans, `ShowOSD`, `BeepOnToggle`, `BeepVolume`, `PollInterval`, `ThemeMode`, `ActiveIconColor`). Written next to the executable. No identifiers, paths, or history.
 - **Startup shortcut** — if and only if you enable *Run at Windows startup* in Settings, a `CapsNumTray.lnk` is created in your user Startup folder (`%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup\`). Deleted when you toggle the setting off. On each launch, if the shortcut exists, its `TargetPath` is silently rewritten to match the current executable path (this keeps the shortcut valid after a WinGet upgrade).
 - **Temporary icon files** — at startup, each embedded icon is extracted to `%TEMP%\CapsNumTray_<guid>.ico` so Windows can load it, then deleted immediately. Ephemeral.
 - **Update artifacts** — during a user-initiated self-update, `CapsNumTray.exe.new` and `CapsNumTray.exe.old` appear briefly next to the executable while the new binary is verified and swapped in. Leftovers from an interrupted update are cleaned up on the next launch.

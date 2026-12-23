@@ -358,7 +358,7 @@ internal sealed class TrayApplication : Form
             TrayModify(iconId, newState ? iconOnHandle : iconOffHandle, newState ? tipOn : tipOff);
 
         if (_config.BeepOnToggle)
-            BeepAsync(newState ? freqOn : freqOff);
+            Tones.PlayTone(newState ? freqOn : freqOff, 80, _config.BeepVolume);
         if (_config.ShowOSD)
             OsdForm.ShowOsd(newState ? tipOn : tipOff);
     }
@@ -374,9 +374,6 @@ internal sealed class TrayApplication : Form
     private void ToggleScrollLock() =>
         ToggleLockKey(NativeMethods.VK_SCROLL, ID_SCROLL, ScrollOn, ScrollOff,
             _icons.ScrollOn, _icons.ScrollOff, _config.ShowScroll, 1100u, 550u);
-
-    private static void BeepAsync(uint freq) =>
-        Task.Run(() => NativeMethods.Beep(freq, 80));
 
     // ── Icon Visibility ────────────────────────────────────────────────────
 
@@ -600,7 +597,7 @@ internal sealed class TrayApplication : Form
     }
 
     internal void ApplySettings(bool showCaps, bool showNum, bool showScroll,
-        bool showOSD, bool beepOnToggle, bool runAtStartup, int pollInterval,
+        bool showOSD, bool beepOnToggle, int beepVolume, bool runAtStartup, int pollInterval,
         string themeMode, string activeIconColor)
     {
         // Guard: at least one visible
@@ -621,6 +618,7 @@ internal sealed class TrayApplication : Form
 
         _config.ShowOSD = showOSD;
         _config.BeepOnToggle = beepOnToggle;
+        _config.BeepVolume = beepVolume;
         _config.PollInterval = pollInterval;
 
         // Theme is restart-to-apply (the GDI brush/pen caches in

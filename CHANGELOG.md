@@ -4,6 +4,12 @@
 
 All notable changes to CapsNumTray are documented here.
 
+## [2.7.0] — Unreleased
+
+### Added
+- **Volume for the beep.** Settings has a new Volume option next to "Beep on toggle", from 5 to
+  100 percent.
+
 ## [2.6.0] — 2026-12-22
 
 ### Added
