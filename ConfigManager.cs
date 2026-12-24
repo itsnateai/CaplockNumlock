@@ -13,6 +13,7 @@ internal sealed class ConfigManager
     public bool ShowScroll { get; set; } // false by default (opt-in)
     public bool ShowOSD { get; set; } = true;
     public bool BeepOnToggle { get; set; }
+    public int BeepVolume { get; set; } = 100; // percent, 5-100
     public int PollInterval { get; set; } // seconds, 0 = automatic (default, every second), max 300 (5 min)
 
     // "System" (default — follow Windows), "Dark", or "Light". Unknown values
@@ -74,6 +75,8 @@ internal sealed class ConfigManager
                     case "general":
                         if (key == "ShowOSD") ShowOSD = val == "1";
                         else if (key == "BeepOnToggle") BeepOnToggle = val == "1";
+                        else if (key == "BeepVolume" && int.TryParse(val, out int bv))
+                            BeepVolume = Math.Clamp(bv, 5, 100);
                         else if (key == "PollInterval" && int.TryParse(val, out int pi))
                             PollInterval = Math.Clamp(pi, 0, 300);
                         break;
@@ -135,6 +138,7 @@ internal sealed class ConfigManager
             "\r\n[General]\r\n" +
             $"ShowOSD={B(ShowOSD)}\r\n" +
             $"BeepOnToggle={B(BeepOnToggle)}\r\n" +
+            $"BeepVolume={BeepVolume}\r\n" +
             $"PollInterval={PollInterval}\r\n" +
             "\r\n[Appearance]\r\n" +
             $"ThemeMode={ThemeMode}\r\n" +

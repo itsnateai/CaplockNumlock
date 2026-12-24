@@ -27,6 +27,7 @@ internal sealed class SettingsForm : Form
     private readonly CheckBox _chkScroll;
     private readonly CheckBox _chkOSD;
     private readonly CheckBox _chkBeep;
+    private readonly NumericUpDown _nudBeepVolume;
     private readonly CheckBox _chkStartup;
     private readonly NumericUpDown _nudPollInterval;
     private readonly ComboBox _cboTheme;
@@ -143,32 +144,16 @@ internal sealed class SettingsForm : Form
             ForeColor = Theme.FgColor,
             Margin = new Padding(16, 6, 4, 2),
         };
-        _nudPollInterval = new NumericUpDown
+        _nudPollInterval = MakeNumeric(0, 300, config.PollInterval);
+
+        var lblVolume = new Label
         {
-            Minimum = 0,
-            Maximum = 300,
-            Value = config.PollInterval,
-            Increment = 5,
-            // Width sized for the 3-digit maximum ("300") + the spinner band,
-            // plus a small margin for the few-px scaling divergence of the NUD's
-            // nested HWNDs at non-integer DPI. Content-appropriate, not a blanket
-            // multiplier; AutoScaleMode.Dpi scales it from this 96-DPI baseline.
-            Width = 64,
-            MinimumSize = new System.Drawing.Size(64, 0),
+            Text = "Volume (%):",
+            AutoSize = true,
             ForeColor = Theme.FgColor,
-            BackColor = Theme.EditBgColor,
-            BorderStyle = BorderStyle.FixedSingle,
-            TextAlign = HorizontalAlignment.Left,
-            Margin = new Padding(8, 1, 4, 2),
+            Margin = new Padding(16, 4, 0, 2),
         };
-        // The spinner band (Controls[0]) is an internal UpDownButtons HWND that
-        // paints its own background and ignores the parent BackColor; tint it to
-        // match the digit area so there's no light/dark split.
-        if (_nudPollInterval.Controls.Count > 0)
-        {
-            _nudPollInterval.Controls[0].BackColor = Theme.EditBgColor;
-            _nudPollInterval.Controls[0].ForeColor = Theme.FgColor;
-        }
+        _nudBeepVolume = MakeNumeric(5, 100, config.BeepVolume);
 
         var btnGitHub = MakeButton("GitHub", (_, _) =>
         {
@@ -208,7 +193,7 @@ internal sealed class SettingsForm : Form
         topRow.Controls.Add(Column(SectionLabel("Startup"), _chkStartup, Row(lblTheme, _cboTheme)), 1, 0);
 
         var iconColor  = Row(lblIconColor, _cboIconColor);
-        var feedback   = Column(SectionLabel("Feedback"), _chkOSD, _chkBeep);
+        var feedback   = Column(SectionLabel("Feedback"), _chkOSD, Row(_chkBeep, lblVolume, _nudBeepVolume));
         var polling    = Column(SectionLabel("Polling"), Row(lblPollDesc, _nudPollInterval));
         var utilityRow = ButtonRow(btnGitHub, btnUpdate, btnHelp);
         var actionRow  = ButtonRow(btnOK, btnApply, btnCancel);
@@ -372,6 +357,36 @@ internal sealed class SettingsForm : Form
         return chk;
     }
 
+    private static NumericUpDown MakeNumeric(int min, int max, int value)
+    {
+        var nud = new NumericUpDown
+        {
+            Minimum = min,
+            Maximum = max,
+            Value = value,
+            Increment = 5,
+            // Width sized for a 3-digit value + the spinner band, plus a small
+            // margin for the few-px scaling divergence of the NUD's nested HWNDs
+            // at non-integer DPI. AutoScaleMode.Dpi scales it from this 96-DPI baseline.
+            Width = 64,
+            MinimumSize = new System.Drawing.Size(64, 0),
+            ForeColor = Theme.FgColor,
+            BackColor = Theme.EditBgColor,
+            BorderStyle = BorderStyle.FixedSingle,
+            TextAlign = HorizontalAlignment.Left,
+            Margin = new Padding(8, 1, 4, 2),
+        };
+        // The spinner band (Controls[0]) is an internal UpDownButtons HWND that
+        // paints its own background and ignores the parent BackColor; tint it to
+        // match the digit area so there's no light/dark split.
+        if (nud.Controls.Count > 0)
+        {
+            nud.Controls[0].BackColor = Theme.EditBgColor;
+            nud.Controls[0].ForeColor = Theme.FgColor;
+        }
+        return nud;
+    }
+
     private Button MakeButton(string text, EventHandler onClick)
     {
         var b = new Button
@@ -412,7 +427,7 @@ internal sealed class SettingsForm : Form
         // buttons are never clicked — guard so the form still compiles/renders.
         _app?.ApplySettings(
             _chkCaps.Checked, _chkNum.Checked, _chkScroll.Checked,
-            _chkOSD.Checked, _chkBeep.Checked, _chkStartup.Checked,
+            _chkOSD.Checked, _chkBeep.Checked, (int)_nudBeepVolume.Value, _chkStartup.Checked,
             (int)_nudPollInterval.Value,
             (_cboTheme.SelectedItem as string) ?? "System",
             _iconColor);

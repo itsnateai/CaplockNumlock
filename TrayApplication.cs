@@ -55,6 +55,12 @@ internal sealed class TrayApplication : Form
     // reads/writes are atomic on x64 which is the only platform we target.
     private long _toggleInFlightUntilTicks;
 
+    // Set by the keyboard hook on any lock-key event. A state change seen before
+    // this time came from a key press, so it beeps; other changes (unlock, RDP,
+    // a late backup check) stay silent. The hook can't just beep on key-up: the
+    // state flips on key-down, so the backup timer may see the change first.
+    private long _keyPressBeepUntilTicks;
+
     // Assigned in the constructor body — NOT a field initializer. Field
     // initializers run before the constructor body, but BoldSegmentRenderer's
     // static GDI brush/pen cache captures Theme.* colours at first class
@@ -229,6 +235,7 @@ internal sealed class TrayApplication : Form
                 vkCode == NativeMethods.VK_NUMLOCK ||
                 vkCode == NativeMethods.VK_SCROLL)
             {
+                _keyPressBeepUntilTicks = Environment.TickCount64 + 1500;
                 // Key-up means the toggle state has changed
                 if ((int)wParam == NativeMethods.WM_KEYUP || (int)wParam == NativeMethods.WM_SYSKEYUP)
                     BeginInvoke(() => SyncIcons());
@@ -297,22 +304,26 @@ internal sealed class TrayApplication : Form
                 return;
 
             _statesInitialized = true;
+            bool beep = !force && Environment.TickCount64 < _keyPressBeepUntilTicks;
 
             if (force || capsOn != _lastCapsState)
             {
                 _lastCapsState = capsOn;
+                if (beep) BeepFor(NativeMethods.VK_CAPITAL, capsOn);
                 if (_config.ShowCaps)
                     TrayModify(ID_CAPS, capsOn ? _icons.CapsOn : _icons.CapsOff, capsOn ? CapsOn : CapsOff);
             }
             if (force || numOn != _lastNumState)
             {
                 _lastNumState = numOn;
+                if (beep) BeepFor(NativeMethods.VK_NUMLOCK, numOn);
                 if (_config.ShowNum)
                     TrayModify(ID_NUM, numOn ? _icons.NumOn : _icons.NumOff, numOn ? NumOn : NumOff);
             }
             if (force || scrollOn != _lastScrollState)
             {
                 _lastScrollState = scrollOn;
+                if (beep) BeepFor(NativeMethods.VK_SCROLL, scrollOn);
                 if (_config.ShowScroll)
                     TrayModify(ID_SCROLL, scrollOn ? _icons.ScrollOn : _icons.ScrollOff, scrollOn ? ScrollOn : ScrollOff);
             }
@@ -334,7 +345,7 @@ internal sealed class TrayApplication : Form
     // and beep frequency disagree with reality. Instead, capture state first
     // and compute the known-new-state deterministically. The LL keyboard
     // hook will fire a reconciling SyncIcons shortly after as a safety net.
-    private void ToggleLockKey(byte vk, uint iconId, string tipOn, string tipOff, nint iconOnHandle, nint iconOffHandle, bool showEnabled, uint freqOn, uint freqOff)
+    private void ToggleLockKey(byte vk, uint iconId, string tipOn, string tipOff, nint iconOnHandle, nint iconOffHandle, bool showEnabled)
     {
         // Open the in-flight suppression window BEFORE SendInput so the hook
         // that fires on the synthetic keyup can see it. 250 ms is generous;
@@ -357,26 +368,35 @@ internal sealed class TrayApplication : Form
         if (showEnabled)
             TrayModify(iconId, newState ? iconOnHandle : iconOffHandle, newState ? tipOn : tipOff);
 
-        if (_config.BeepOnToggle)
-            BeepAsync(newState ? freqOn : freqOff);
+        BeepFor(vk, newState);
         if (_config.ShowOSD)
             OsdForm.ShowOsd(newState ? tipOn : tipOff);
     }
 
     private void ToggleCapsLock() =>
         ToggleLockKey(NativeMethods.VK_CAPITAL, ID_CAPS, CapsOn, CapsOff,
-            _icons.CapsOn, _icons.CapsOff, _config.ShowCaps, 880u, 440u);
+            _icons.CapsOn, _icons.CapsOff, _config.ShowCaps);
 
     private void ToggleNumLock() =>
         ToggleLockKey(NativeMethods.VK_NUMLOCK, ID_NUM, NumOn, NumOff,
-            _icons.NumOn, _icons.NumOff, _config.ShowNum, 1000u, 500u);
+            _icons.NumOn, _icons.NumOff, _config.ShowNum);
 
     private void ToggleScrollLock() =>
         ToggleLockKey(NativeMethods.VK_SCROLL, ID_SCROLL, ScrollOn, ScrollOff,
-            _icons.ScrollOn, _icons.ScrollOff, _config.ShowScroll, 1100u, 550u);
+            _icons.ScrollOn, _icons.ScrollOff, _config.ShowScroll);
 
-    private static void BeepAsync(uint freq) =>
-        Task.Run(() => NativeMethods.Beep(freq, 80));
+    /// <summary>Plays the key's tone if the beep is turned on. OFF is an octave below ON.</summary>
+    private void BeepFor(byte vk, bool on)
+    {
+        if (!_config.BeepOnToggle) return;
+        uint freq = vk switch
+        {
+            NativeMethods.VK_CAPITAL => 880u,
+            NativeMethods.VK_NUMLOCK => 1000u,
+            _ => 1100u, // Scroll Lock
+        };
+        Tones.PlayTone(on ? freq : freq / 2, 80, _config.BeepVolume);
+    }
 
     // ── Icon Visibility ────────────────────────────────────────────────────
 
@@ -600,7 +620,7 @@ internal sealed class TrayApplication : Form
     }
 
     internal void ApplySettings(bool showCaps, bool showNum, bool showScroll,
-        bool showOSD, bool beepOnToggle, bool runAtStartup, int pollInterval,
+        bool showOSD, bool beepOnToggle, int beepVolume, bool runAtStartup, int pollInterval,
         string themeMode, string activeIconColor)
     {
         // Guard: at least one visible
@@ -621,6 +641,7 @@ internal sealed class TrayApplication : Form
 
         _config.ShowOSD = showOSD;
         _config.BeepOnToggle = beepOnToggle;
+        _config.BeepVolume = beepVolume;
         _config.PollInterval = pollInterval;
 
         // Theme is restart-to-apply (the GDI brush/pen caches in

@@ -46,6 +46,7 @@ public class ConfigManagerTests
             ShowScroll = true,
             ShowOSD = false,
             BeepOnToggle = true,
+            BeepVolume = 35,
             PollInterval = 30,
         };
         written.Save();
@@ -60,7 +61,20 @@ public class ConfigManagerTests
         Assert.IsTrue(loaded.ShowScroll);
         Assert.IsFalse(loaded.ShowOSD);
         Assert.IsTrue(loaded.BeepOnToggle);
+        Assert.AreEqual(35, loaded.BeepVolume);
         Assert.AreEqual(30, loaded.PollInterval);
+    }
+
+    [TestMethod]
+    [DataRow("", 100)] // INI from before the setting existed
+    [DataRow("BeepVolume=40", 40)]
+    [DataRow("BeepVolume=0", 5)]
+    [DataRow("BeepVolume=900", 100)]
+    [DataRow("BeepVolume=loud", 100)]
+    public void BeepVolume_LoadsWithinRange(string line, int expected)
+    {
+        File.WriteAllText(IniPath, "[General]\r\nBeepOnToggle=1\r\n" + line + "\r\n");
+        Assert.AreEqual(expected, new ConfigManager(IniPath).BeepVolume);
     }
 
     [TestMethod]
