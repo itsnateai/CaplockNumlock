@@ -79,16 +79,21 @@ Backup check interval: Controls how often the app checks key states independentl
             ControlStyles.UserPaint,
             true);
 
+        // Hold layout until every control is added (ResumeLayout below). Otherwise setting
+        // AutoScaleMode scales the still-empty form at once, and the controls added afterwards
+        // keep their 96-DPI sizes, padding and margins inside a 150% window.
+        SuspendLayout();
         Text = "CapsNumTray v" + TrayApplication.Version + " — Help";
         TopMost = true;
         BackColor = Theme.BgColor;
         ForeColor = Theme.FgColor;
         ShowInTaskbar = false;
-        ClientSize = new Size(540, 560);
+        // Wide enough to keep the title on one line at every scale, clear of the scrollbar.
+        ClientSize = new Size(570, 560);
         MinimumSize = new Size(440, 360);
         StartPosition = FormStartPosition.CenterScreen;
         // Pin design baseline to 96 DPI BEFORE setting AutoScaleMode so the
-        // ClientSize/MinimumSize literals below scale uniformly from 96 DPI
+        // ClientSize/MinimumSize literals above scale uniformly from 96 DPI
         // regardless of which monitor first realizes this form. Without the
         // pin, AutoScaleDimensions defaults to whatever first monitor reports
         // and a 125%/150% laptop double-scales the form on first show.
@@ -113,6 +118,9 @@ Backup check interval: Controls how often the app checks key states independentl
             Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right,
         };
         Controls.Add(_textBox);
+
+        ResumeLayout(false);
+        PerformLayout();
 
         RenderHelp();
 
