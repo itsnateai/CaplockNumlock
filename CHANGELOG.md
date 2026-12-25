@@ -10,6 +10,7 @@ All notable changes to CapsNumTray are documented here.
 - **Windows keep their spacing at 125%, 150% and higher display scaling.** In the Update and Help
   windows and the key popup, the text grew but the gaps and button padding stayed at their 100%
   size, so everything looked cramped.
+- **The Help window is a little wider**, so its title stays on one line and clear of the scrollbar.
 - **The "updated to" notice has space around its text.** The text used to sit against the top-left
   corner at every display scale.
 

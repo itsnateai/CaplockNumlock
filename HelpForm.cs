@@ -88,7 +88,8 @@ Backup check interval: Controls how often the app checks key states independentl
         BackColor = Theme.BgColor;
         ForeColor = Theme.FgColor;
         ShowInTaskbar = false;
-        ClientSize = new Size(540, 560);
+        // Wide enough to keep the title on one line at every scale, clear of the scrollbar.
+        ClientSize = new Size(570, 560);
         MinimumSize = new Size(440, 360);
         StartPosition = FormStartPosition.CenterScreen;
         // Pin design baseline to 96 DPI BEFORE setting AutoScaleMode so the
