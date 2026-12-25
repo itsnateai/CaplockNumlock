@@ -59,6 +59,10 @@ internal sealed class UpdateDialog : Form
             ControlStyles.UserPaint,
             true);
 
+        // Hold layout until every control is added (ResumeLayout below). Otherwise setting
+        // AutoScaleMode scales the still-empty form at once, and the controls added afterwards
+        // keep their 96-DPI sizes, padding and margins inside a 150% window.
+        SuspendLayout();
         Text = $"{AppName} — Update";
         FormBorderStyle = FormBorderStyle.FixedDialog;
         MaximizeBox = false;
@@ -79,8 +83,7 @@ internal sealed class UpdateDialog : Form
         // DesignWidth and fits the HEIGHT to the laid-out content, so the window
         // ends up exactly content-tall with no dead band at any DPI. The old fixed
         // 420x180 left roughly half the height empty under the two status lines
-        // (the "too big for the content" report). AutoScaleMode.Dpi does NOT scale
-        // a manually-assigned ClientSize, which is why OnLoad re-pins it explicitly.
+        // (the "too big for the content" report).
         ClientSize = new Size(DesignWidth, 150);
 
         _boldFont = new Font("Segoe UI", 9.5f, FontStyle.Bold);
@@ -108,10 +111,8 @@ internal sealed class UpdateDialog : Form
         };
 
         // The progress bar is an intrinsic fixed-size element (not layout math);
-        // Anchor.None centres it. AutoScaleMode.Dpi does NOT scale this fixed Size
-        // (verified at real 150%), so OnLoad re-scales it via LogicalToDeviceUnits
-        // and keeps the reserved Absolute row's height in sync. The 96-DPI Size here
-        // is the design baseline.
+        // Anchor.None centres it. The 96-DPI Size here is the design baseline; OnLoad
+        // sets the exact device size and keeps the reserved Absolute row in sync.
         _progressOuter = new Panel
         {
             Size = new Size(ProgressBarW, ProgressBarH),
@@ -132,9 +133,7 @@ internal sealed class UpdateDialog : Form
         _progressOuter.Controls.Add(_progressFill);
 
         // AutoSize buttons (not fixed pixel Sizes) so they grow with the DPI-scaled
-        // font. A hardcoded 110px width clipped "Upgrade Now" to "Upgrade" at real
-        // 150%: AutoScaleMode.Dpi does not scale a fixed control Size in this dialog,
-        // yet the point-font still renders larger, so the text outgrew the button.
+        // font. A hardcoded 110px width clipped "Upgrade Now" to "Upgrade" at real 150%.
         // Matches SettingsForm's AutoSize buttons — the codebase DPI convention
         // (layout-driven sizing, not absolute pixels relying on a scale pass).
         _btnAction = new Button
@@ -216,11 +215,13 @@ internal sealed class UpdateDialog : Form
         _root.Controls.Add(_progressOuter, 0, 2);
         _root.Controls.Add(buttonHost, 0, 3);
         Controls.Add(_root);
+        ResumeLayout(false);
+        PerformLayout();
 
         _marqueeTimer = new System.Windows.Forms.Timer { Interval = 30 };
         _marqueeTimer.Tick += (_, _) =>
         {
-            const int step = 4, barW = 80;
+            int step = LogicalToDeviceUnits(4), barW = LogicalToDeviceUnits(80);
             if (_marqueeForward) _marqueePos += step; else _marqueePos -= step;
             if (_marqueePos + barW >= _progressOuter.Width) _marqueeForward = false;
             if (_marqueePos <= 0) _marqueeForward = true;
@@ -724,14 +725,6 @@ internal sealed class UpdateDialog : Form
 
             var toast = new Form
             {
-                // Pin design baseline to 96 DPI BEFORE AutoScaleMode so the
-                // Padding literal below scales correctly on 125%+ monitors.
-                // Without this, the toast inherits the Form default AutoScaleMode.Font
-                // and the Padding lands at first-realized-monitor DPI pixels —
-                // SyncthingPause v3.0.1 R3 caught the same missing pin in its
-                // post-update toast and flagged it as a regression.
-                AutoScaleDimensions = new SizeF(96F, 96F),
-                AutoScaleMode = AutoScaleMode.Dpi,
                 FormBorderStyle = FormBorderStyle.None,
                 ShowInTaskbar = false,
                 TopMost = true,
@@ -742,20 +735,33 @@ internal sealed class UpdateDialog : Form
                 AutoSizeMode = AutoSizeMode.GrowAndShrink,
                 Padding = new Padding(12, 8, 12, 8)
             };
+            // Set scaling with layout held, so it runs once the label is in place and
+            // covers the padding too (same reason as the constructor above).
+            toast.SuspendLayout();
+            toast.AutoScaleDimensions = new SizeF(96F, 96F);
+            toast.AutoScaleMode = AutoScaleMode.Dpi;
             var toastFont = new Font("Segoe UI", 9.5f, FontStyle.Bold);
             var lbl = new Label
             {
                 Text = $"\u2705 {AppName} updated to v{version}!",
                 AutoSize = true,
                 Font = toastFont,
+                // Form.Padding does not move an undocked label, so place it at the padding offset.
+                Location = new Point(toast.Padding.Left, toast.Padding.Top),
+                Margin = Padding.Empty,
                 ForeColor = Theme.FgColor,
             };
             toast.Controls.Add(lbl);
+            toast.ResumeLayout(false);
+            toast.PerformLayout();
             toast.FormClosed += (_, _) => toastFont.Dispose();
 
             var screen = (Screen.PrimaryScreen ?? Screen.AllScreens[0]).WorkingArea;
             toast.Load += (_, _) =>
-                toast.Location = new Point(screen.Right - toast.Width - 20, screen.Bottom - toast.Height - 20);
+                {
+                int gap = toast.LogicalToDeviceUnits(20);
+                toast.Location = new Point(screen.Right - toast.Width - gap, screen.Bottom - toast.Height - gap);
+            };
             toast.Show();
 
             var dismiss = new System.Windows.Forms.Timer { Interval = 5000 };
@@ -787,20 +793,14 @@ internal sealed class UpdateDialog : Form
     protected override void OnLoad(EventArgs e)
     {
         base.OnLoad(e);
-        // AutoScaleMode.Dpi scales this dialog's child controls but — verified at
-        // real 150% on Tiny11Lab — does NOT grow a manually-assigned ClientSize
-        // ("fonts grow, bounds don't"). Pin the WIDTH to the DPI-scaled design
-        // width, then fit the HEIGHT to the laid-out content. The height is re-fit
+        // Pin the WIDTH to the DPI-scaled design width, then fit the HEIGHT to the laid-out content. The height is re-fit
         // on every later state change (FitToContentHeight) because a long error or
         // winget message wraps to 2-3 lines in the fixed-width form; measuring only
         // here (in the short "Checking..." state) would clip the button when a
         // taller state swaps in. Done before the first paint -> no visible resize.
         ClientSize = new Size(LogicalToDeviceUnits(DesignWidth), ClientSize.Height);
-        // AutoScaleMode.Dpi does not scale these fixed pixel sizes (verified at real
-        // 150% on Tiny11Lab — the track stayed 96-DPI-narrow while the fonts grew),
-        // so scale the progress track + its reserved row explicitly. Setting the size
-        // absolutely (LogicalToDeviceUnits, not a multiply) is idempotent, so it is
-        // correct whether or not a scale pass already touched it. The marquee/fill
+        // Pin the progress track and its reserved row to the same device height, so
+        // rounding in the scale pass can't leave them a pixel apart. The marquee/fill
         // code reads _progressOuter.Width/Height dynamically, so this propagates.
         var bar = LogicalToDeviceUnits(new Size(ProgressBarW, ProgressBarH));
         _progressOuter.Size = bar;

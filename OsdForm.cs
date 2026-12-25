@@ -21,17 +21,17 @@ internal sealed class OsdForm : Form
 
     private OsdForm(string text, int durationMs)
     {
+        // Hold layout until every control is added (ResumeLayout below). Otherwise setting
+        // AutoScaleMode scales the still-empty form at once, and the controls added afterwards
+        // keep their 96-DPI sizes, padding and margins inside a 150% window.
+        SuspendLayout();
         FormBorderStyle = FormBorderStyle.None;
         ShowInTaskbar = false;
         BackColor = Theme.BgColor;
         ForeColor = Theme.FgColor;
         StartPosition = FormStartPosition.Manual;
-        // Pin design baseline to 96 DPI BEFORE setting AutoScaleMode so any
-        // future literal Size/Point in this form is interpreted as 96-DPI
-        // design pixels regardless of which monitor first realizes it. The
-        // size below is already DPI-correct via TextRenderer.MeasureText
-        // (handle-independent, measures at current DC), but the pin keeps
-        // the design baseline explicit and monitor-order independent.
+        // Pin design baseline to 96 DPI BEFORE setting AutoScaleMode so the
+        // label offset below is interpreted as 96-DPI design pixels.
         AutoScaleDimensions = new SizeF(96F, 96F);
         AutoScaleMode = AutoScaleMode.Dpi;
 
@@ -45,22 +45,12 @@ internal sealed class OsdForm : Form
             Location = new System.Drawing.Point(6, 4),
         };
         Controls.Add(_label);
+        ResumeLayout(false);
+        PerformLayout();
 
-        // Size to content
-        var sz = TextRenderer.MeasureText(text, SharedFont);
-        ClientSize = new System.Drawing.Size(sz.Width + 16, sz.Height + 10);
-
-        // Position near cursor, clamped to the working area of the active screen
-        var pos = Cursor.Position;
-        var screen = Screen.FromPoint(pos);
-        var area = screen.WorkingArea;
-        int x = pos.X + 16;
-        int y = pos.Y + 16;
-        if (x + Width > area.Right) x = area.Right - Width;
-        if (y + Height > area.Bottom) y = area.Bottom - Height;
-        if (x < area.Left) x = area.Left;
-        if (y < area.Top) y = area.Top;
-        Location = new System.Drawing.Point(x, y);
+        // Start on the cursor's screen so the window gets that screen's DPI.
+        // OnLoad sets the final size and position once scaling is done.
+        Location = Cursor.Position;
 
         _hideTimer = new System.Windows.Forms.Timer { Interval = durationMs };
         _hideTimer.Tick += (_, _) =>
@@ -71,6 +61,27 @@ internal sealed class OsdForm : Form
             Close();
         };
         _hideTimer.Start();
+    }
+
+    protected override void OnLoad(EventArgs e)
+    {
+        base.OnLoad(e);
+        // Size to the scaled label, plus the right and bottom gaps.
+        ClientSize = new System.Drawing.Size(
+            _label.Right + LogicalToDeviceUnits(10),
+            _label.Bottom + LogicalToDeviceUnits(6));
+
+        // Position near cursor, clamped to the working area of the active screen
+        var pos = Cursor.Position;
+        var area = Screen.FromPoint(pos).WorkingArea;
+        int offset = LogicalToDeviceUnits(16);
+        int x = pos.X + offset;
+        int y = pos.Y + offset;
+        if (x + Width > area.Right) x = area.Right - Width;
+        if (y + Height > area.Bottom) y = area.Bottom - Height;
+        if (x < area.Left) x = area.Left;
+        if (y < area.Top) y = area.Top;
+        Location = new System.Drawing.Point(x, y);
     }
 
     protected override void OnPaint(PaintEventArgs e)
