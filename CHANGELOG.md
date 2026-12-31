@@ -4,6 +4,11 @@
 
 All notable changes to CapsNumTray are documented here.
 
+## [2.7.2] — 2026-12-31
+
+### Fixed
+- **Buy Me a Coffee link was bad 🙃** Updated, and added a link to Settings. Fuel for Claude is appreciated <3 ~
+
 ## [2.7.1] — 2026-12-24
 
 ### Fixed

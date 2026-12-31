@@ -163,6 +163,25 @@ internal sealed class SettingsForm : Form
                 UseShellExecute = true
             });
         });
+        var coffeeLink = new LinkLabel
+        {
+            Text = "Buy me a coffee",
+            AutoSize = true,
+            Anchor = AnchorStyles.None, // centred on its own row
+            LinkColor = Theme.AccentBlue,
+            ActiveLinkColor = Theme.AccentBlue,
+            VisitedLinkColor = Theme.AccentBlue,
+            BackColor = Theme.BgColor,
+            Margin = new Padding(3, 8, 3, 4),
+        };
+        coffeeLink.LinkClicked += (_, _) =>
+        {
+            using var p = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
+            {
+                FileName = "https://buymeacoffee.com/itsnateai",
+                UseShellExecute = true
+            });
+        };
         var btnUpdate = MakeButton("Update", (_, _) =>
         {
             using var dlg = new UpdateDialog();
@@ -210,7 +229,7 @@ internal sealed class SettingsForm : Form
             Padding = new Padding(12),
         };
         _root.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
-        foreach (Control r in new Control[] { topRow, iconColor, feedback, polling, utilityRow, actionRow })
+        foreach (Control r in new Control[] { topRow, iconColor, feedback, polling, coffeeLink, utilityRow, actionRow })
         {
             _root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
             _root.Controls.Add(r);
