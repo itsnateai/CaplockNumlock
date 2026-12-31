@@ -10,6 +10,8 @@
 
 Caps Lock, Num Lock, and Scroll Lock tray indicators for Windows.
 
+**Try it in your browser:** [itsnateai.github.io](https://itsnateai.github.io/#capsnumtray)
+
 A lightweight system tray utility that shows the current state of your lock keys as independent tray icons. Left-click to toggle, right-click for options. Bright icon = ON, dim icon = OFF.
 
 ## Features
